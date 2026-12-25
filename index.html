@@ -1,0 +1,856 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Navidad, Migdalia 💗</title>
+    <!-- Tailwind CSS para diseño adaptable y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografías románticas y legibles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Fuentes personalizadas */
+        .font-romantic { font-family: 'Great Vibes', cursive; }
+        .font-letter { font-family: 'Lora', serif; }
+        .font-ui { font-family: 'Poppins', sans-serif; }
+
+        /* Fondo nocturno cálido/romántico (rojo vino muy oscuro a azul noche) */
+        body {
+            background: radial-gradient(circle at top center, #5c1322 0%, #2a0a16 42%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fef3c7;
+        }
+
+        /* Lienzo de nieve, estrellas y corazones */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Transiciones de entrada/salida entre el sobre y la carta */
+        .overlay-hidden {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            transform: scale(1.04);
+            pointer-events: none !important;
+        }
+        .card-hidden {
+            opacity: 0;
+            transform: translateY(28px) scale(0.97);
+            pointer-events: none;
+        }
+        .card-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        /* Animación flotante suave para el sobre y stickers */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+        .float-slow {
+            animation: floatSlow 3.6s infinite ease-in-out;
+        }
+
+        /* Balanceo suave para los personajes */
+        @keyframes gentleTilt {
+            0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+            50% { transform: translateY(-5px) rotate(1.8deg); }
+        }
+        .character-float {
+            animation: gentleTilt 4s infinite ease-in-out;
+        }
+
+        /* Brillo dorado del botón inicial */
+        @keyframes goldGlow {
+            0%, 100% {
+                box-shadow: 0 0 15px rgba(251, 191, 36, 0.45), 0 0 28px rgba(251, 191, 36, 0.25);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 26px rgba(251, 191, 36, 0.85), 0 0 46px rgba(251, 191, 36, 0.42);
+                transform: scale(1.03);
+            }
+        }
+        .btn-glow {
+            animation: goldGlow 2.4s infinite ease-in-out;
+        }
+
+        /* Efecto realista de hoja de papel pergamino vintage */
+        .paper-sheet {
+            background-color: #fdf6e7;
+            background-image:
+                radial-gradient(rgba(168, 126, 76, 0.08) 1px, transparent 0),
+                radial-gradient(rgba(120, 80, 40, 0.05) 1px, transparent 0),
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 31px,
+                    rgba(176, 138, 92, 0.14) 32px
+                ),
+                radial-gradient(circle at center, #fffdf9 0%, #fdf6e7 68%, #f1dfc0 100%);
+            background-size: 24px 24px, 34px 34px, 100% 32px, 100% 100%;
+            background-position: 0 0, 12px 12px, 0 16px, 0 0;
+            color: #4a1d1d;
+            border: 1px solid #d5b482;
+            border-radius: 18px;
+            box-shadow:
+                0 28px 60px rgba(0, 0, 0, 0.62),
+                0 10px 24px rgba(0, 0, 0, 0.38),
+                inset 0 0 44px rgba(180, 130, 70, 0.18),
+                inset 0 0 0 6px rgba(255, 251, 240, 0.65),
+                inset 0 0 0 7px rgba(190, 145, 85, 0.35);
+        }
+
+        .paper-inner-box {
+            background: rgba(255, 252, 245, 0.72);
+            border: 1px solid rgba(180, 130, 70, 0.28);
+            box-shadow: inset 0 2px 12px rgba(160, 110, 60, 0.08);
+        }
+
+        /* Marcos Polaroid inclinados */
+        .photo-frame {
+            background: linear-gradient(145deg, #fffdf5 0%, #fef3c7 100%);
+            padding: 10px 10px 26px 10px;
+            border-radius: 14px;
+            border: 2px solid #eab308;
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45), 0 0 18px rgba(245, 158, 11, 0.22);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+            position: relative;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .photo-left {
+            transform: rotate(-4deg);
+            z-index: 2;
+        }
+        .photo-right {
+            transform: rotate(4deg);
+            z-index: 1;
+        }
+        .photo-frame:hover,
+        .photo-frame:active {
+            transform: rotate(0deg) scale(1.04) !important;
+            z-index: 20;
+            box-shadow: 0 24px 44px rgba(0, 0, 0, 0.55), 0 0 24px rgba(251, 191, 36, 0.45);
+        }
+
+        /* Efecto glassmorphism / desenfoque previo a revelar */
+        .reveal-img {
+            filter: blur(18px) brightness(0.75) saturate(0.8);
+            transform: scale(1.08);
+            transition: filter 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .photo-frame.revealed .reveal-img {
+            filter: blur(0px) brightness(1) saturate(1);
+            transform: scale(1);
+        }
+        .reveal-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(155deg, rgba(127, 29, 29, 0.55) 0%, rgba(15, 23, 42, 0.72) 100%);
+            backdrop-filter: blur(9px);
+            -webkit-backdrop-filter: blur(9px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 14px;
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+            z-index: 5;
+        }
+        .photo-frame.revealed .reveal-overlay {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .photo-caption {
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.7s ease 0.2s, transform 0.7s ease 0.2s;
+        }
+        .photo-frame.revealed .photo-caption {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Ecualizador del reproductor flotante */
+        @keyframes eqBar {
+            0%, 100% { height: 4px; }
+            50% { height: 17px; }
+        }
+        .eq-bar {
+            width: 3px;
+            border-radius: 9999px;
+            background: linear-gradient(to top, #d97706, #fde68a);
+        }
+        .playing .eq-bar:nth-child(1) { animation: eqBar 0.7s infinite ease-in-out 0s; }
+        .playing .eq-bar:nth-child(2) { animation: eqBar 0.6s infinite ease-in-out 0.2s; }
+        .playing .eq-bar:nth-child(3) { animation: eqBar 0.8s infinite ease-in-out 0.4s; }
+        .playing .eq-bar:nth-child(4) { animation: eqBar 0.65s infinite ease-in-out 0.1s; }
+
+        /* Partículas de corazones y confeti al interactuar */
+        @keyframes popParticle {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.55) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));
+            }
+        }
+        .burst-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            user-select: none;
+            animation: popParticle var(--dur, 1.35s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="font-ui antialiased selection:bg-amber-300 selection:text-red-950">
+
+    <!-- Audio de fondo (coloca el archivo last-christmas.mp3 en la misma carpeta) -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="last-christmas.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Lienzo animado de nieve, estrellas doradas y corazones rosados -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ========================================================== -->
+    <!-- 1. PANTALLA DE BIENVENIDA: SOBRE NAVIDEÑO CERRADO          -->
+    <!-- ========================================================== -->
+    <section id="welcome-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 py-8 text-center transition-all duration-700 ease-out"
+             style="background: radial-gradient(circle at top center, #5c1322 0%, #2a0a16 45%, #0f172a 100%);">
+
+        <div class="max-w-md w-full flex flex-col items-center">
+
+            <!-- Sobre cerrado con Snoopy + Woodstock y Jorge el Curioso navideños -->
+            <div class="relative float-slow mb-7 cursor-pointer" onclick="openCard()" role="button" aria-label="Abrir carta navideña">
+
+                <!-- Jorge el Curioso navideño (izquierda sobre el sobre) -->
+                <div class="absolute -top-11 -left-2 sm:left-0 w-16 h-16 sm:w-20 sm:h-20 z-20 drop-shadow-xl" title="Jorge el Curioso Navideño">
+                    <svg viewBox="0 0 130 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <!-- Orejitas -->
+                        <circle cx="32" cy="54" r="10.5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.2"/>
+                        <circle cx="32" cy="54" r="5" fill="#e6b89c"/>
+                        <circle cx="88" cy="54" r="10.5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.2"/>
+                        <circle cx="88" cy="54" r="5" fill="#e6b89c"/>
+                        <!-- Cabeza -->
+                        <circle cx="60" cy="56" r="24" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.4"/>
+                        <!-- Gorro de Santa -->
+                        <path d="M39 38 C42 14, 74 10, 90 27 L94 38 L39 38 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                        <circle cx="96" cy="34" r="7.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <rect x="36" y="34" width="48" height="9" rx="4.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <!-- Carita -->
+                        <path d="M41 56 C41 44, 51 43, 60 50 C69 43, 79 44, 79 56 C79 69, 70 77, 60 77 C50 77, 41 69, 41 56 Z" fill="#f3c6a5"/>
+                        <!-- Ojos -->
+                        <circle cx="52" cy="54" r="3" fill="#1e1b18"/>
+                        <circle cx="68" cy="54" r="3" fill="#1e1b18"/>
+                        <circle cx="53" cy="53" r="1" fill="#ffffff"/>
+                        <circle cx="69" cy="53" r="1" fill="#ffffff"/>
+                        <!-- Nariz y sonrisa -->
+                        <ellipse cx="60" cy="60" rx="2.6" ry="1.9" fill="#3b1d0c"/>
+                        <path d="M51 66 Q60 73 69 66" stroke="#3b1d0c" stroke-width="2" stroke-linecap="round" fill="none"/>
+                        <!-- Bufanda roja -->
+                        <path d="M42 77 C53 83, 67 83, 78 77 L78 86 C67 91, 53 91, 42 86 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                        <path d="M48 84 L42 101 L52 101 L55 85 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                        <!-- Mini regalo navideño -->
+                        <rect x="74" y="84" width="20" height="18" rx="3" fill="#15803d" stroke="#14532d" stroke-width="1.8"/>
+                        <rect x="82.5" y="84" width="3" height="18" fill="#fbbf24"/>
+                        <rect x="74" y="91.5" width="20" height="3" fill="#fbbf24"/>
+                    </svg>
+                </div>
+
+                <!-- Snoopy navideño con pequeño Woodstock (derecha sobre el sobre) -->
+                <div class="absolute -top-11 -right-2 sm:right-0 flex items-end z-20 drop-shadow-xl" title="Snoopy y Woodstock Navideños">
+                    <!-- Woodstock pequeño -->
+                    <svg width="26" height="32" viewBox="0 0 60 70" fill="none" xmlns="http://www.w3.org/2000/svg" class="mb-2 -mr-2">
+                        <path d="M18 18 C20 6, 36 6, 44 16 L46 21 L18 21 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                        <circle cx="47" cy="18" r="4" fill="#ffffff"/>
+                        <rect x="16" y="18" width="26" height="5" rx="2.5" fill="#ffffff"/>
+                        <ellipse cx="30" cy="46" rx="11" ry="13" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+                        <circle cx="28" cy="30" r="10" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+                        <path d="M19 31 L10 34 L19 37 Z" fill="#facc15" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+                        <circle cx="25" cy="28" r="2" fill="#0f172a"/>
+                    </svg>
+                    <!-- Snoopy -->
+                    <svg width="68" height="64" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M36 32 C38 10, 70 8, 86 24 L92 34 L36 34 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                        <circle cx="94" cy="30" r="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <rect x="33" y="29" width="46" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <ellipse cx="52" cy="58" rx="28" ry="20" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <ellipse cx="26" cy="61" rx="14" ry="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <ellipse cx="15" cy="58" rx="5" ry="4" fill="#0f172a"/>
+                        <circle cx="42" cy="50" r="2.8" fill="#0f172a"/>
+                        <path d="M22 68 Q32 72 40 66" stroke="#0f172a" stroke-width="2" stroke-linecap="round" fill="none"/>
+                        <path d="M62 48 C72 48, 80 62, 74 79 C69 90, 56 84, 58 68 C59 58, 56 48, 62 48 Z" fill="#0f172a"/>
+                        <path d="M40 76 C50 82, 65 82, 72 76 L72 86 C62 91, 48 91, 40 86 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+                        <path d="M60 83 L66 100 L56 100 L54 84 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+                    </svg>
+                </div>
+
+                <!-- Ilustración SVG del sobre navideño -->
+                <svg width="260" height="175" viewBox="0 0 260 175" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-2xl">
+                    <!-- Cuerpo del sobre -->
+                    <rect x="12" y="24" width="236" height="140" rx="16" fill="#7f1d1d" stroke="#fbbf24" stroke-width="3.5"/>
+                    <!-- Pliegues inferiores -->
+                    <path d="M15 161 L115 95 C124 89 136 89 145 95 L245 161" fill="#6b1414" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Solapa superior -->
+                    <path d="M15 27 L116 103 C124 109 136 109 144 103 L245 27" fill="#991b1b" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Sello dorado/rojo con corazón -->
+                    <circle cx="130" cy="100" r="21" fill="#f59e0b" stroke="#fef3c7" stroke-width="2.5"/>
+                    <circle cx="130" cy="100" r="16" fill="#b91c1c"/>
+                    <path d="M130 109.5C130 109.5 119.5 102.8 119.5 96.8C119.5 93.8 121.9 91.5 124.8 91.5C127 91.5 128.9 92.8 130 94.7C131.1 92.8 133 91.5 135.2 91.5C138.1 91.5 140.5 93.8 140.5 96.8C140.5 102.8 130 109.5 130 109.5Z" fill="#fde68a"/>
+                    <!-- Destellos -->
+                    <path d="M26 12 L28 16 L32 18 L28 20 L26 24 L24 20 L20 18 L24 16 L26 12Z" fill="#fde68a"/>
+                    <path d="M236 10 L238 14 L242 16 L238 18 L236 22 L234 18 L230 16 L234 14 L236 10Z" fill="#fde68a"/>
+                </svg>
+            </div>
+
+            <p class="text-amber-300/90 uppercase tracking-[0.25em] text-xs font-medium mb-2">
+                Una sorpresa navideña
+            </p>
+            <h1 class="font-romantic text-4xl sm:text-5xl text-amber-100 drop-shadow-lg mb-7 leading-tight">
+                Para: Migdalia mi vida hermosa
+            </h1>
+
+            <button onclick="openCard()" class="btn-glow bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-red-950 font-semibold px-8 py-4 rounded-full text-base sm:text-lg tracking-wide cursor-pointer hover:brightness-110 active:scale-95 transition-all">
+                Abrir tu carta
+            </button>
+
+            <p class="text-amber-100/65 text-xs mt-5">
+                Sube el volumen para escuchar tu canción favorita 🎶
+            </p>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 2. CARTA ABIERTA: HOJA DE PAPEL PERGAMINO VINTAGE          -->
+    <!-- ========================================================== -->
+    <main id="main-card-container" class="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-14 sm:py-20 card-hidden transition-all duration-1000 ease-out">
+
+        <article class="paper-sheet w-full max-w-2xl p-6 sm:p-10 md:p-12 relative mt-10">
+
+            <!-- Snoopy navideño con Woodstock asomándose arriba de la hoja -->
+            <div class="absolute -top-16 left-1/2 -translate-x-1/2 z-30 flex items-end justify-center gap-1 pointer-events-none select-none character-float">
+                <svg width="118" height="92" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-lg">
+                    <!-- Gorro de Santa -->
+                    <path d="M58 32 C62 6, 102 6, 120 26 L126 36 L58 36 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+                    <circle cx="128" cy="31" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+                    <rect x="54" y="30" width="54" height="12" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+                    <!-- Cuerpo -->
+                    <ellipse cx="96" cy="96" rx="34" ry="18" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <ellipse cx="64" cy="108" rx="14" ry="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <ellipse cx="92" cy="109" rx="13" ry="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <path d="M129 90 C138 82, 145 86, 142 94" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
+                    <!-- Cabeza -->
+                    <ellipse cx="76" cy="60" rx="30" ry="22" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <ellipse cx="44" cy="63" rx="16" ry="11" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <ellipse cx="32" cy="59" rx="5.5" ry="4.5" fill="#0f172a"/>
+                    <path d="M62 51 Q66 47 70 51" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <path d="M40 70 Q52 76 62 68" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    <path d="M88 50 C100 50, 108 66, 100 84 C94 96, 80 90, 82 72 C83 60, 80 50, 88 50 Z" fill="#0f172a"/>
+                    <!-- Bufanda roja -->
+                    <path d="M60 79 C72 86, 94 86, 104 79 L104 90 C92 96, 72 96, 60 90 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                    <path d="M86 87 L94 106 L82 106 L78 88 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+                    <!-- Corazón -->
+                    <path d="M46 32 C46 32 36 25 36 19 C36 16 38.5 14 41.5 14 C43.5 14 45 15.2 46 16.8 C47 15.2 48.5 14 50.5 14 C53.5 14 56 16 56 19 C56 25 46 32 46 32 Z" fill="#ec4899"/>
+                </svg>
+
+                <!-- Pequeño Woodstock amarillo -->
+                <svg width="38" height="44" viewBox="0 0 60 70" fill="none" xmlns="http://www.w3.org/2000/svg" class="mb-1 drop-shadow-md">
+                    <path d="M18 18 C20 6, 36 6, 44 16 L46 21 L18 21 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+                    <circle cx="47" cy="18" r="4" fill="#ffffff"/>
+                    <rect x="16" y="18" width="26" height="5" rx="2.5" fill="#ffffff"/>
+                    <ellipse cx="30" cy="46" rx="11" ry="13" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="28" cy="30" r="10" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+                    <path d="M19 31 L10 34 L19 37 Z" fill="#facc15" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="25" cy="28" r="2" fill="#0f172a"/>
+                    <path d="M26 59 L26 66 M34 59 L34 66" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+
+            <!-- Detalle de muérdago y sello rojo en la esquina superior derecha -->
+            <div class="absolute top-3 right-3 sm:top-5 sm:right-5 pointer-events-none select-none opacity-95">
+                <svg width="50" height="50" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 28 C10 18, 14 8, 24 14 C28 16, 28 22, 26 28 Z" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>
+                    <path d="M38 28 C46 18, 42 8, 32 14 C28 16, 28 22, 30 28 Z" fill="#166534" stroke="#14532d" stroke-width="1.5"/>
+                    <circle cx="28" cy="28" r="5" fill="#dc2626"/>
+                    <circle cx="23" cy="34" r="4.5" fill="#b91c1c"/>
+                    <circle cx="33" cy="34" r="4.5" fill="#ef4444"/>
+                    <circle cx="38" cy="46" r="10" fill="#991b1b" stroke="#fbbf24" stroke-width="1.5" opacity="0.9"/>
+                    <path d="M38 50.5C38 50.5 33 47.2 33 44.5C33 43 34.2 42 35.6 42C36.6 42 37.5 42.6 38 43.4C38.5 42.6 39.4 42 40.4 42C41.8 42 43 43 43 44.5C43 47.2 38 50.5 38 50.5Z" fill="#fde68a"/>
+                </svg>
+            </div>
+
+            <!-- Jorge el Curioso navideño con su regalo en la esquina inferior izquierda -->
+            <div class="absolute -bottom-11 -left-3 sm:-left-6 z-30 pointer-events-none select-none character-float" title="Jorge el Curioso Navideño">
+                <svg width="96" height="106" viewBox="0 0 130 140" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-lg w-20 sm:w-24 h-auto">
+                    <!-- Colita curiosa -->
+                    <path d="M84 108 C108 106, 114 84, 102 78 C94 74, 90 84, 96 88" stroke="#7c3f1d" stroke-width="7" stroke-linecap="round" fill="none"/>
+                    <!-- Cuerpo -->
+                    <ellipse cx="62" cy="104" rx="24" ry="22" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.5"/>
+                    <ellipse cx="62" cy="105" rx="14" ry="13" fill="#e6b89c"/>
+                    <!-- Orejas -->
+                    <circle cx="34" cy="54" r="11" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.2"/>
+                    <circle cx="34" cy="54" r="5.5" fill="#e6b89c"/>
+                    <circle cx="90" cy="54" r="11" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.2"/>
+                    <circle cx="90" cy="54" r="5.5" fill="#e6b89c"/>
+                    <!-- Cabeza -->
+                    <circle cx="62" cy="56" r="26" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2.5"/>
+                    <!-- Gorro de Santa -->
+                    <path d="M40 36 C42 10, 78 6, 94 26 L98 36 L40 36 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.2"/>
+                    <circle cx="101" cy="32" r="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+                    <rect x="36" y="32" width="52" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+                    <!-- Carita -->
+                    <path d="M42 56 C42 44, 53 42, 62 49 C71 42, 82 44, 82 56 C82 70, 72 78, 62 78 C52 78, 42 70, 42 56 Z" fill="#f3c6a5"/>
+                    <circle cx="53" cy="54" r="3.2" fill="#1e1b18"/>
+                    <circle cx="71" cy="54" r="3.2" fill="#1e1b18"/>
+                    <circle cx="54" cy="53" r="1.1" fill="#ffffff"/>
+                    <circle cx="72" cy="53" r="1.1" fill="#ffffff"/>
+                    <ellipse cx="62" cy="61" rx="2.8" ry="2" fill="#3b1d0c"/>
+                    <path d="M53 67 Q62 74 71 67" stroke="#3b1d0c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    <!-- Bufanda roja -->
+                    <path d="M42 78 C54 85, 70 85, 82 78 L82 88 C70 94, 54 94, 42 88 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.8"/>
+                    <path d="M48 86 L42 106 L53 106 L56 87 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.8"/>
+                    <!-- Regalo navideño -->
+                    <rect x="68" y="96" width="22" height="20" rx="4" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+                    <rect x="77" y="96" width="4" height="20" fill="#fbbf24"/>
+                    <rect x="68" y="104" width="22" height="4" fill="#fbbf24"/>
+                    <path d="M79 96 C74 89, 69 92, 74 96 Z" fill="#fbbf24"/>
+                    <path d="M79 96 C84 89, 89 92, 84 96 Z" fill="#fbbf24"/>
+                    <circle cx="67" cy="106" r="5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="1.5"/>
+                    <circle cx="91" cy="106" r="5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="1.5"/>
+                    <ellipse cx="50" cy="126" rx="9" ry="5.5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2"/>
+                    <ellipse cx="74" cy="126" rx="9" ry="5.5" fill="#7c3f1d" stroke="#3b1d0c" stroke-width="2"/>
+                </svg>
+            </div>
+
+            <!-- Encabezado exacto -->
+            <header class="text-center mb-8 mt-4">
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-red-900/10 border border-red-900/25 text-red-900 text-xs font-medium tracking-widest uppercase mb-4">
+                    <span>🎄</span> <span>Navidad Especial</span> <span>✨</span>
+                </div>
+                <h2 class="font-romantic text-4xl sm:text-5xl md:text-6xl text-red-900 drop-shadow-sm leading-snug">
+                    Para: Migdalia mi vida hermosa.
+                </h2>
+            </header>
+
+            <!-- Dos fotografías Polaroid con doble clic / doble toque para revelar -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-2 md:gap-4 mb-10 px-2">
+                <!-- Fotografía 1 -->
+                <div class="photo-frame photo-left w-60 sm:w-52 md:w-60 cursor-pointer" data-photo-card="1" ondblclick="revealPhoto(this, event)">
+                    <div class="w-full aspect-[4/5] rounded-lg overflow-hidden bg-red-950 relative flex items-center justify-center shadow-inner">
+                        <img src="foto1.jpg" alt="Nosotros" class="reveal-img w-full h-full object-cover"
+                             onerror="this.onerror=null; this.src='https://placehold.co/400x500/7f1d1d/fde68a?text=foto1.jpg';">
+                        <div class="reveal-overlay">
+                            <span class="text-3xl mb-2 drop-shadow-md">💗</span>
+                            <p class="text-amber-100 text-xs sm:text-sm font-medium tracking-wide drop-shadow">
+                                Toca dos veces para revelar
+                            </p>
+                        </div>
+                    </div>
+                    <p class="photo-caption text-center font-romantic text-2xl text-red-900 mt-2.5 leading-none">
+                        Tú y yo, siempre 💗
+                    </p>
+                </div>
+
+                <!-- Fotografía 2 -->
+                <div class="photo-frame photo-right w-60 sm:w-52 md:w-60 sm:-ml-4 cursor-pointer" data-photo-card="2" ondblclick="revealPhoto(this, event)">
+                    <div class="w-full aspect-[4/5] rounded-lg overflow-hidden bg-red-950 relative flex items-center justify-center shadow-inner">
+                        <img src="foto2.jpg" alt="Recuerdo especial" class="reveal-img w-full h-full object-cover"
+                             onerror="this.onerror=null; this.src='https://placehold.co/400x500/7f1d1d/fde68a?text=foto2.jpg';">
+                        <div class="reveal-overlay">
+                            <span class="text-3xl mb-2 drop-shadow-md">✨</span>
+                            <p class="text-amber-100 text-xs sm:text-sm font-medium tracking-wide drop-shadow">
+                                Toca dos veces para revelar
+                            </p>
+                        </div>
+                    </div>
+                    <p class="photo-caption text-center font-romantic text-2xl text-red-900 mt-2.5 leading-none">
+                        Mi regalo de Navidad ✨
+                    </p>
+                </div>
+            </div>
+
+            <!-- Cuerpo del mensaje exacto -->
+            <div class="paper-inner-box font-letter text-red-950/90 text-base sm:text-lg leading-relaxed sm:leading-loose space-y-5 text-left sm:text-justify p-5 sm:p-8 rounded-2xl">
+                <p>
+                    Holaaa mi amooor bello, hoy es navidad, pero diferente a otras esta será una navidad muy especial, sera la navidad en la que, aunque no estemos cerca el uno del otro, es muy especial para mi porque tu estas en mi vida, espero que te la pases muy bien al lado de tu familia, te hice esto con mucho cariño y aunque la distancia nos haga una mala jugada ten en cuenta que siempre te tengo aquí cerquita en mi corazón mi vida hermosa eres una chica muy valiosa, linda hermosa y todo lo que termine en osa jsjsjs, estoy muy feliz de que formes parte de mi vida, y nunca me cansaré de decirte lo afortunado que soy de tenerte.
+                </p>
+                <p class="italic text-red-800 font-medium">
+                    Pd: Miraaa si pude agregar tu canción navideña favorita jsjsjs :3
+                </p>
+                <p class="text-center font-romantic text-3xl sm:text-4xl text-red-800 pt-2">
+                    Feliz Navidad Migdalia de mi vida 💗💗💗
+                </p>
+            </div>
+
+            <!-- Botón interactivo final -->
+            <div class="mt-9 text-center">
+                <button id="love-btn" onclick="burstLoveAndConfetti(event)" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-600 via-rose-500 to-red-600 text-white font-medium px-7 py-3.5 rounded-full shadow-lg hover:shadow-pink-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-pink-300/40">
+                    <span>Enviar muchos besos y abrazos 💗</span>
+                </button>
+            </div>
+
+        </article>
+
+        <div class="h-24"></div>
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- 3. REPRODUCTOR FLOTANTE DISCRETO                           -->
+    <!-- ========================================================== -->
+    <div id="audio-controller" class="fixed bottom-4 right-4 z-40 rounded-full px-3.5 py-2 flex items-center gap-2.5 transition-all duration-700 opacity-0 translate-y-10 pointer-events-none"
+         style="background: rgba(30, 10, 18, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(251, 191, 36, 0.4); box-shadow: 0 10px 28px rgba(0,0,0,0.55);">
+
+        <!-- Ecualizador animado -->
+        <div class="flex items-end gap-0.5 h-4" aria-hidden="true">
+            <span class="eq-bar h-1"></span>
+            <span class="eq-bar h-2"></span>
+            <span class="eq-bar h-1.5"></span>
+            <span class="eq-bar h-1"></span>
+        </div>
+
+        <span class="text-amber-100 text-xs font-medium tracking-wide hidden sm:inline">Last Christmas</span>
+
+        <!-- Botón Silenciar / Activar sonido -->
+        <button id="mute-btn" onclick="toggleMute(event)" aria-label="Silenciar o activar sonido"
+                class="w-8 h-8 rounded-full bg-red-950/80 border border-amber-400/40 text-amber-200 flex items-center justify-center hover:bg-red-900 active:scale-95 transition-all cursor-pointer">
+            <svg id="icon-vol-on" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+            </svg>
+            <svg id="icon-vol-off" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+            </svg>
+        </button>
+
+        <!-- Botón Play / Pausa -->
+        <button id="play-pause-btn" onclick="toggleMusic(event)" aria-label="Reproducir o pausar música"
+                class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-red-950 flex items-center justify-center shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer">
+            <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+            </svg>
+            <svg id="icon-play" class="w-4 h-4 hidden ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- JAVASCRIPT: AUDIO, REVELADO DE FOTOS, LLUVIA Y FONDO       -->
+    <!-- ========================================================== -->
+    <script>
+        const bgMusic = document.getElementById('bg-music');
+        const welcomeOverlay = document.getElementById('welcome-overlay');
+        const mainCard = document.getElementById('main-card-container');
+        const audioController = document.getElementById('audio-controller');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const iconVolOn = document.getElementById('icon-vol-on');
+        const iconVolOff = document.getElementById('icon-vol-off');
+
+        let isPlaying = false;
+        let isMuted = false;
+        let fadeInterval = null;
+
+        // 1. Abrir la carta y reproducir la canción con fade-in
+        function openCard() {
+            welcomeOverlay.classList.add('overlay-hidden');
+
+            setTimeout(() => {
+                mainCard.classList.remove('card-hidden');
+                mainCard.classList.add('card-visible');
+
+                audioController.classList.remove('opacity-0', 'translate-y-10', 'pointer-events-none');
+                audioController.classList.add('opacity-100', 'translate-y-0');
+            }, 320);
+
+            playAudioWithFadeIn();
+        }
+
+        function playAudioWithFadeIn() {
+            try {
+                bgMusic.volume = 0;
+                const playPromise = bgMusic.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        setPlayingState(true);
+                        let vol = 0;
+                        clearInterval(fadeInterval);
+                        fadeInterval = setInterval(() => {
+                            if (vol < 0.85) {
+                                vol = Math.min(0.85, vol + 0.05);
+                                bgMusic.volume = vol;
+                            } else {
+                                clearInterval(fadeInterval);
+                            }
+                        }, 140);
+                    }).catch(() => setPlayingState(false));
+                }
+            } catch (err) {
+                setPlayingState(false);
+            }
+        }
+
+        function toggleMusic(event) {
+            event.stopPropagation();
+            if (isPlaying) {
+                bgMusic.pause();
+                setPlayingState(false);
+            } else {
+                bgMusic.play().then(() => {
+                    bgMusic.volume = 0.85;
+                    setPlayingState(true);
+                }).catch(() => setPlayingState(false));
+            }
+        }
+
+        function setPlayingState(playing) {
+            isPlaying = playing;
+            audioController.classList.toggle('playing', playing);
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+        }
+
+        function toggleMute(event) {
+            event.stopPropagation();
+            isMuted = !isMuted;
+            bgMusic.muted = isMuted;
+            iconVolOn.classList.toggle('hidden', isMuted);
+            iconVolOff.classList.toggle('hidden', !isMuted);
+        }
+
+        // 2. Partículas interactivas (corazones, estrellas y confeti navideño)
+        const particleSymbols = ['💗', '💖', '❤️', '✨', '⭐', '🎄', '❄️', '🎉'];
+
+        function spawnParticle(x, y, options = {}) {
+            const el = document.createElement('span');
+            el.className = 'burst-particle';
+            el.textContent = options.symbol || particleSymbols[Math.floor(Math.random() * particleSymbols.length)];
+
+            const angle = Math.random() * Math.PI * 2;
+            const distance = options.spread ? (options.spread * (0.4 + Math.random() * 0.8)) : (50 + Math.random() * 90);
+            const dx = Math.cos(angle) * distance;
+            const dy = Math.sin(angle) * distance - (options.upBias ?? 70);
+            const rot = (Math.random() - 0.5) * 90;
+            const dur = options.dur || (1.1 + Math.random() * 0.6);
+
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.fontSize = `${options.size || (1.1 + Math.random() * 0.7)}rem`;
+            el.style.setProperty('--dx', `${dx}px`);
+            el.style.setProperty('--dy', `${dy}px`);
+            el.style.setProperty('--rot', `${rot}deg`);
+            el.style.setProperty('--dur', `${dur}s`);
+
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), dur * 1000 + 60);
+        }
+
+        // 3. Revelado de fotos Polaroid (doble clic en PC y doble toque en móvil)
+        function revealPhoto(card, event) {
+            if (event) event.stopPropagation();
+            if (card.classList.contains('revealed')) return;
+
+            card.classList.add('revealed');
+            const rect = card.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            const heartSymbols = ['💗', '💖', '❤️', '💕', '✨'];
+            for (let i = 0; i < 18; i++) {
+                setTimeout(() => {
+                    spawnParticle(
+                        cx + (Math.random() - 0.5) * rect.width * 0.6,
+                        cy + (Math.random() - 0.5) * rect.height * 0.4,
+                        {
+                            symbol: heartSymbols[Math.floor(Math.random() * heartSymbols.length)],
+                            spread: 110,
+                            upBias: 85
+                        }
+                    );
+                }, i * 35);
+            }
+        }
+
+        document.querySelectorAll('[data-photo-card]').forEach((card) => {
+            let lastTap = 0;
+            card.addEventListener('touchend', (e) => {
+                const now = Date.now();
+                const delta = now - lastTap;
+                if (delta > 0 && delta < 330) {
+                    e.preventDefault();
+                    revealPhoto(card, e);
+                    lastTap = 0;
+                } else {
+                    lastTap = now;
+                }
+            });
+        });
+
+        // 4. Lluvia/explosión de corazones, estrellas y confeti navideño
+        function burstLoveAndConfetti(event) {
+            event.stopPropagation();
+            const rect = event.currentTarget.getBoundingClientRect();
+            const originX = rect.left + rect.width / 2;
+            const originY = rect.top + rect.height / 2;
+
+            for (let i = 0; i < 36; i++) {
+                setTimeout(() => {
+                    spawnParticle(originX, originY, {
+                        spread: 190,
+                        upBias: 130,
+                        dur: 1.4 + Math.random() * 0.7,
+                        size: 1.2 + Math.random() * 0.8
+                    });
+                }, i * 28);
+            }
+        }
+
+        // 5. Fondo animado: nieve, estrellas doradas y corazones rosados
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let snowflakes = [];
+        let fallingHearts = [];
+        let stars = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function initParticles() {
+            snowflakes = [];
+            fallingHearts = [];
+            stars = [];
+
+            const snowCount = Math.min(85, Math.floor(width / 12));
+            for (let i = 0; i < snowCount; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2.6 + 0.8,
+                    speedY: Math.random() * 0.85 + 0.3,
+                    speedX: Math.random() * 0.45 - 0.22,
+                    opacity: Math.random() * 0.65 + 0.2
+                });
+            }
+
+            const heartCount = Math.min(18, Math.floor(width / 55));
+            for (let i = 0; i < heartCount; i++) {
+                fallingHearts.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 10 + 10,
+                    speedY: Math.random() * 0.45 + 0.22,
+                    opacity: Math.random() * 0.38 + 0.18,
+                    sway: Math.random() * Math.PI * 2
+                });
+            }
+
+            const starCount = Math.min(50, Math.floor(width / 22));
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.88),
+                    r: Math.random() * 1.8 + 0.5,
+                    alpha: Math.random(),
+                    delta: Math.random() * 0.014 + 0.005
+                });
+            }
+        }
+
+        function drawMiniHeart(x, y, size, opacity) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.globalAlpha = opacity;
+            ctx.fillStyle = '#f472b6';
+            ctx.beginPath();
+            const topCurveHeight = size * 0.3;
+            ctx.moveTo(0, topCurveHeight);
+            ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+            ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+            ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+            ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawScene() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Estrellas doradas parpadeantes
+            for (const s of stars) {
+                s.alpha += s.delta;
+                if (s.alpha <= 0.1 || s.alpha >= 1) s.delta *= -1;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(253, 224, 71, ${s.alpha * 0.78})`;
+                ctx.fill();
+            }
+
+            // Copos de nieve
+            for (const f of snowflakes) {
+                f.y += f.speedY;
+                f.x += f.speedX;
+                if (f.y > height + 5) {
+                    f.y = -5;
+                    f.x = Math.random() * width;
+                }
+                if (f.x > width + 5) f.x = -5;
+                if (f.x < -5) f.x = width + 5;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+                ctx.fill();
+            }
+
+            // Corazones rosados flotando suavemente
+            for (const h of fallingHearts) {
+                h.sway += 0.015;
+                h.y += h.speedY;
+                h.x += Math.sin(h.sway) * 0.4;
+                if (h.y > height + 20) {
+                    h.y = -20;
+                    h.x = Math.random() * width;
+                }
+                drawMiniHeart(h.x, h.y, h.size, h.opacity);
+            }
+
+            requestAnimationFrame(drawScene);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            initParticles();
+            drawScene();
+        };
+    </script>
+</body>
+</html>
+```
